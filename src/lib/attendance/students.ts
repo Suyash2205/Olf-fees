@@ -3,10 +3,12 @@ import {
   canonicalClassLabel,
   resolveClass,
 } from "@/lib/fees/structure";
+import { parseGrNoFromNotes } from "@/lib/admission-form";
+import { getAllAdmissions } from "@/lib/sheets/admissions";
 import { getAllFees } from "@/lib/sheets/fees";
 import { cachedSheetRead } from "@/lib/sheets/read-cache";
 import { sortByGradeThenName } from "@/lib/sort-by-grade";
-import type { AttendanceStudent } from "@/lib/attendance/types";
+import { genderFromSex, type AttendanceStudent } from "@/lib/attendance/types";
 
 export async function getAttendanceStudentsForClass(
   className: string
@@ -17,14 +19,24 @@ export async function getAttendanceStudentsForClass(
   return cachedSheetRead(
     `attendance:roster:${label}`,
     async () => {
-      const fees = await getAllFees();
-      const students = fees
+      const [fees, admissions] = await Promise.all([getAllFees(), getAllAdmissions()]);
+      // Gender comes from the admission record, joined by GR number (never by name).
+      const sexByGr = new Map<string, string>();
+      for (const a of admissions) {
+        const k = a.grNo.trim().toLowerCase();
+        if (k && !sexByGr.has(k)) sexByGr.set(k, a.sex);
+      }
+      const students: AttendanceStudent[] = fees
         .filter((f) => canonicalClassLabel(f.className) === label)
-        .map((f) => ({
-          srNo: f.srNo,
-          studentName: f.studentName,
-          className: label,
-        }));
+        .map((f) => {
+          const gr = parseGrNoFromNotes(f.notes ?? "");
+          return {
+            srNo: f.srNo,
+            studentName: f.studentName,
+            className: label,
+            gender: gr ? genderFromSex(sexByGr.get(gr.toLowerCase())) : "",
+          };
+        });
 
       return sortByGradeThenName(
         students,

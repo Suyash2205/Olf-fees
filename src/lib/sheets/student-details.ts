@@ -47,7 +47,16 @@ export interface DetailSaveResult {
   phonesAdded: number;
 }
 
-export async function saveStudentDetails(updates: DetailUpdate[], actorEmail: string): Promise<DetailSaveResult> {
+export interface DetailSaveOptions {
+  /** Only fill cells that are blank right now; a value already on the sheet is left as it is. */
+  fillOnly?: boolean;
+}
+
+export async function saveStudentDetails(
+  updates: DetailUpdate[],
+  actorEmail: string,
+  options: DetailSaveOptions = {}
+): Promise<DetailSaveResult> {
   const checked = validateDetailUpdates(updates, todayIsoInTimeZone());
   if (!checked.ok) throw new InputError(checked.error);
   if (checked.value.length === 0) return { students: 0, cells: 0, phonesAdded: 0 };
@@ -101,6 +110,9 @@ export async function saveStudentDetails(updates: DetailUpdate[], actorEmail: st
         if (idx === undefined) throw new InputError(`Sr No ${p.srNo} (GR ${p.gr}) has no admission record. Use the Admissions page. Nothing was saved.`);
         const current = (h: string) => String(rows[idx]?.[col(h)] ?? "");
         const cells = changedCells(p.values, current);
+        if (options.fillOnly) {
+          for (const h of Object.keys(cells)) if (!isMissingValue(current(h))) delete cells[h];
+        }
         for (const [h, v] of Object.entries(cells)) {
           data.push({ range: `${ADMISSIONS_SHEET}!${columnLetter(col(h))}${idx + 1}`, values: [[v]] });
           touched.add(p.srNo);

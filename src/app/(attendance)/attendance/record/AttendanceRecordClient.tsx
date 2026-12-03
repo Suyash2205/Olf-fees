@@ -3,13 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Check, ChevronRight, RefreshCw, Search, Users } from "lucide-react";
-import type { AttendanceStatus } from "@/lib/attendance/types";
+import { countByGender, type AttendanceStatus, type AttendanceStudent } from "@/lib/attendance/types";
 import { todayISO } from "@/lib/attendance/types";
 import { portalFetch } from "@/lib/portal-fetch";
 import { dayStatus, nonSchoolDayMessage, type CalendarEntry } from "@/lib/attendance/school-calendar";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
-type Student = { srNo: string; studentName: string; className: string };
+type Student = AttendanceStudent;
 type ClassOption = { className: string; studentCount: number; markedToday?: boolean };
 
 const MARKED_STORAGE_KEY = "attendance-marked";
@@ -217,6 +217,29 @@ export default function AttendanceRecordClient() {
     return { present, absent: values.length - present, total: values.length };
   }, [statusMap]);
 
+  const genderCounts = useMemo(() => countByGender(students, statusMap), [students, statusMap]);
+
+  const confirmText = useMemo(() => {
+    const g = genderCounts;
+    const lines = [
+      `${classParam} · ${formatDate(activeDate)}`,
+      "",
+      `Total: ${counts.total}`,
+      `Present: ${counts.present}`,
+      `Absent: ${counts.absent}`,
+      "",
+      `Boys: ${g.boys.present} present, ${g.boys.absent} absent`,
+      `Girls: ${g.girls.present} present, ${g.girls.absent} absent`,
+    ];
+    const unknown = g.unknown.present + g.unknown.absent;
+    if (unknown > 0) {
+      lines.push(
+        `Gender not recorded: ${unknown} (${g.unknown.present} present, ${g.unknown.absent} absent). Fill it in Student Records → Missing details.`
+      );
+    }
+    return lines.join("\n");
+  }, [genderCounts, counts, classParam, activeDate]);
+
   const filteredStudents = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return students;
@@ -379,6 +402,16 @@ export default function AttendanceRecordClient() {
           <p className="text-lg font-bold text-green-700">{counts.present}</p>
           <p className="text-[10px] uppercase tracking-wide text-slate-500">Present</p>
           <p className="text-xs text-red-600 font-medium mt-0.5">{counts.absent} absent</p>
+          <p className="text-[11px] text-slate-600 mt-1 whitespace-nowrap">
+            Boys {genderCounts.boys.present}/{genderCounts.boys.present + genderCounts.boys.absent}
+            {" · "}
+            Girls {genderCounts.girls.present}/{genderCounts.girls.present + genderCounts.girls.absent}
+          </p>
+          {genderCounts.unknown.present + genderCounts.unknown.absent > 0 && (
+            <p className="text-[10px] text-amber-700 whitespace-nowrap">
+              {genderCounts.unknown.present + genderCounts.unknown.absent} gender not recorded
+            </p>
+          )}
         </div>
       </div>
 
@@ -561,7 +594,7 @@ export default function AttendanceRecordClient() {
       <ConfirmDialog
         open={confirmOpen}
         title="Confirm attendance"
-        description={`${classParam} · ${formatDate(activeDate)}\n\nTotal: ${counts.total}\nPresent: ${counts.present}\nAbsent: ${counts.absent}`}
+        description={confirmText}
         confirmLabel="Confirm & submit"
         busy={saving}
         error={saving ? null : error}
