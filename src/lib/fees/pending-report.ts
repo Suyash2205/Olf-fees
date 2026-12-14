@@ -2,12 +2,17 @@
 import { splitIntoQuarters } from "@/lib/fees/structure";
 import { compareByGradeThenName } from "@/lib/sort-by-grade";
 
-export type PendingFilter = "q1" | "q2" | "any";
+export type PendingFilter = "q1" | "q2" | "q3" | "q4" | "any";
 
+/**
+ * Buttons on the Pending page. "q4" (behind on anything due through Q4) is the same set of
+ * students as "any" (any balance left), so "any" stays for internal use but is not shown twice.
+ */
 export const PENDING_FILTERS: { value: PendingFilter; label: string }[] = [
   { value: "q1", label: "Q1 pending" },
   { value: "q2", label: "Q1 or Q2 pending" },
-  { value: "any", label: "All with any balance" },
+  { value: "q3", label: "Q1 to Q3 pending" },
+  { value: "q4", label: "Q1 to Q4 pending (any balance)" },
 ];
 
 export interface PendingFeeInput {
@@ -40,8 +45,14 @@ export interface PendingRow {
 
 const EPS = 0.001;
 
-function filterQuarter(filter: PendingFilter): 1 | 2 | 4 {
-  return filter === "q1" ? 1 : filter === "q2" ? 2 : 4;
+export function filterQuarter(filter: PendingFilter): 1 | 2 | 3 | 4 {
+  return filter === "q1" ? 1 : filter === "q2" ? 2 : filter === "q3" ? 3 : 4;
+}
+
+/** Heading for the "due" figure: "Due till Q3", or the whole balance for q4/any. */
+export function dueLabel(filter: PendingFilter): string {
+  const q = filterQuarter(filter);
+  return q === 4 ? "Due till Q4 (full balance)" : `Due till Q${q}`;
 }
 
 /** Cumulative amount due by the end of each quarter (index 0 = Q1). */

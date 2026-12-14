@@ -7,6 +7,7 @@ import { portalFetch } from "@/lib/portal-fetch";
 import { sortClassNames } from "@/lib/sort-by-grade";
 import {
   PENDING_FILTERS,
+  dueLabel,
   computePendingReport,
   computePendingRow,
   filterByClass,
@@ -178,7 +179,7 @@ export default function PendingClient() {
   }
 
   const filterLabel = PENDING_FILTERS.find((f) => f.value === filter)?.label ?? "";
-  const dueColumnLabel = filter === "q1" ? "Due till Q1" : filter === "q2" ? "Due till Q2" : "Due (full balance)";
+  const dueColumnLabel = dueLabel(filter);
 
   return (
     <>
@@ -283,7 +284,7 @@ export default function PendingClient() {
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 print-keep">
         <div className="bg-white rounded-xl border border-slate-200 p-5">
-          <p className="text-sm text-slate-500">{filter === "any" ? "Total Outstanding" : `Due till ${filter === "q1" ? "Q1" : "Q2"}`}</p>
+          <p className="text-sm text-slate-500">{dueColumnLabel}</p>
           <p className="text-2xl font-bold text-red-600 mt-1">{fmt(totals.dueTotal)}</p>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-5">

@@ -65,8 +65,22 @@ describe("computePendingRow", () => {
     expect(r.dueTillQuarter).toBe(20000);
     expect(r.quartersLabel).toBe("Q3+Q4");
   });
+  it("q3 counts what is due through Q3", () => {
+    const r = computePendingRow(fee({ totalPaid: 25000 }), "q3")!;
+    expect(r.quartersLabel).toBe("Q3");
+    expect(r.dueTillQuarter).toBe(5000);
+    expect(computePendingRow(fee({ totalPaid: 30000 }), "q3")).toBeNull();
+  });
+  it("q4 is the same students and amount as 'any'", () => {
+    for (const paid of [0, 15000, 30000, 39999, 40000]) {
+      const a = computePendingRow(fee({ totalPaid: paid }), "any");
+      const b = computePendingRow(fee({ totalPaid: paid }), "q4");
+      expect(b).toEqual(a);
+    }
+    expect(computePendingRow(fee({ totalPaid: 30000 }), "q4")!.quartersLabel).toBe("Q4");
+  });
   it("zero fee never appears", () => {
-    for (const f of ["q1", "q2", "any"] as const) {
+    for (const f of ["q1", "q2", "q3", "q4", "any"] as const) {
       expect(computePendingRow(fee({ totalFee: 0 }), f)).toBeNull();
     }
   });
@@ -74,7 +88,7 @@ describe("computePendingRow", () => {
     expect(computePendingRow(fee({ totalFee: 0, totalPaid: 0 }), "any")).toBeNull();
   });
   it("overpaid never appears and balance is never negative", () => {
-    for (const f of ["q1", "q2", "any"] as const) {
+    for (const f of ["q1", "q2", "q3", "q4", "any"] as const) {
       expect(computePendingRow(fee({ totalPaid: 45000 }), f)).toBeNull();
     }
   });
