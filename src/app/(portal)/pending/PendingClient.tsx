@@ -10,7 +10,8 @@ import {
   dueLabel,
   computePendingReport,
   computePendingRow,
-  filterByClass,
+  filterByClasses,
+  classSelectionLabel,
   followUpNoteText,
   groupByClass,
   pendingCsvFilename,
@@ -22,6 +23,7 @@ import {
 } from "@/lib/fees/pending-report";
 import { latestFollowUpBySrNo, selectDueFollowUps, type FollowUp } from "@/lib/fees/follow-ups";
 import StudentFollowUpPanel from "./StudentFollowUpPanel";
+import ClassMultiSelect from "./ClassMultiSelect";
 
 interface ReportData {
   today: string;
@@ -59,7 +61,8 @@ export default function PendingClient() {
   const [error, setError] = useState<string | null>(null);
 
   const [filter, setFilter] = useState<PendingFilter>("q2");
-  const [classFilter, setClassFilter] = useState("all");
+  // Chosen classes; empty = all classes.
+  const [classFilter, setClassFilter] = useState<string[]>([]);
   const [openSrNo, setOpenSrNo] = useState<string | null>(null);
 
   // No state is set before the first await, so this is safe to call from an effect.
@@ -99,9 +102,13 @@ export default function PendingClient() {
     [data, filter, latestMap]
   );
 
-  const classOptions = useMemo(() => sortClassNames(new Set(rows.map((r) => r.className))), [rows]);
-  const effectiveClass = classFilter === "all" || classOptions.includes(classFilter) ? classFilter : "all";
-  const visible = useMemo(() => filterByClass(rows, effectiveClass), [rows, effectiveClass]);
+  // Every class with students (not just ones with pending rows), so a selection survives a filter change.
+  const classOptions = useMemo(
+    () => sortClassNames(new Set((data?.fees ?? []).map((f) => f.className))),
+    [data]
+  );
+  const visible = useMemo(() => filterByClasses(rows, classFilter), [rows, classFilter]);
+  const classLabel = classSelectionLabel(classFilter);
   const groups = useMemo(() => groupByClass(visible), [visible]);
   const totals = useMemo(() => reportTotals(visible), [visible]);
 
@@ -145,7 +152,7 @@ export default function PendingClient() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = pendingCsvFilename(filter, effectiveClass, data.today);
+    a.download = pendingCsvFilename(filter, classFilter.length === 0 ? "all" : classFilter.join(" "), data.today);
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -242,19 +249,7 @@ export default function PendingClient() {
             </button>
           ))}
         </div>
-        <select
-          value={effectiveClass}
-          onChange={(e) => setClassFilter(e.target.value)}
-          className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm bg-white"
-          aria-label="Class filter"
-        >
-          <option value="all">All classes</option>
-          {classOptions.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+        <ClassMultiSelect options={classOptions} selected={classFilter} onChange={setClassFilter} />
         <div className="flex gap-2 sm:ml-auto">
           <button
             type="button"
@@ -278,7 +273,7 @@ export default function PendingClient() {
       <div className="print-only">
         <h2 style={{ fontSize: 16, fontWeight: 700 }}>Our Lady of Fatima School — Pending fees</h2>
         <p style={{ fontSize: 12 }}>
-          {filterLabel} · {effectiveClass === "all" ? "All classes" : effectiveClass} · {data.today}
+          {filterLabel} · {classLabel} · {data.today}
         </p>
       </div>
 

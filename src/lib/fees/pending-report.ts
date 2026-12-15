@@ -133,6 +133,18 @@ export function filterByClass(rows: PendingRow[], className: string): PendingRow
   return className === "all" ? rows : rows.filter((r) => r.className === className);
 }
 
+/** Rows in any of the chosen classes; an empty list means every class. */
+export function filterByClasses(rows: PendingRow[], classNames: readonly string[]): PendingRow[] {
+  if (classNames.length === 0) return rows;
+  const set = new Set(classNames);
+  return rows.filter((r) => set.has(r.className));
+}
+
+/** "All classes", "Sr. Kg.", or "Sr. Kg., 1st Std, 2nd Std". */
+export function classSelectionLabel(classNames: readonly string[]): string {
+  return classNames.length === 0 ? "All classes" : classNames.join(", ");
+}
+
 export interface ClassGroup {
   className: string;
   rows: PendingRow[];

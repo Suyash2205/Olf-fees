@@ -4,6 +4,8 @@ import {
   computePendingRow,
   cumulativeDue,
   filterByClass,
+  filterByClasses,
+  classSelectionLabel,
   groupByClass,
   pendingCsvFilename,
   pendingToCsv,
@@ -153,6 +155,11 @@ describe("grouping and export", () => {
   it("filters by class", () => {
     expect(filterByClass(rows, "Nursery")).toHaveLength(1);
     expect(filterByClass(rows, "all")).toHaveLength(3);
+    expect(filterByClasses(rows, [])).toHaveLength(3);
+    expect(filterByClasses(rows, ["Nursery"])).toHaveLength(1);
+    expect(filterByClasses(rows, rows.slice(0, 2).map((r) => r.className)).length).toBeGreaterThanOrEqual(2);
+    expect(classSelectionLabel([])).toBe("All classes");
+    expect(classSelectionLabel(["Sr. Kg.", "1st Std"])).toBe("Sr. Kg., 1st Std");
   });
   it("totals", () => {
     expect(reportTotals(rows)).toEqual({ count: 3, dueTotal: 10000 + 20000 + 20000, balanceTotal: 30000 + 40000 + 40000 });
